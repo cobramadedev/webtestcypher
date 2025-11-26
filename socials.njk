@@ -1,0 +1,129 @@
+<style>
+
+.newsBanner {
+    display: flex;
+    margin: 80px auto 2em auto; /* top right bottom left */
+    max-width: 1600px;
+    width: 100%;
+    border: 1px solid rgb(var(--theme-area_background_light));
+    align-items: center;
+    justify-content: space-between;
+    padding: 2em;
+    background: rgb(31, 31, 31, 0.3);
+    background-size: 20%;
+    background-repeat: repeat;
+    border-radius: var(--border--radius) !important;
+}
+
+        .newsBanner > div {
+            display: flex;
+            flex: 1;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .newsBanner_text {
+            flex: 1;
+        }
+
+        .newsBanner_title {
+            color: #fff;
+            margin: 0 0 0.5em;
+            line-height: 1.2;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .newsBanner_desc {
+            margin: 0;
+            font-size: 1.1em;
+            color: rgba(var(--theme-text_color), 0.8);
+            line-height: 1.4;
+        }
+
+        .newsBanner_button {
+            background: var(--theme-button_primary);
+            padding: 1.2em 2em;
+            border-radius: var(--theme-button_radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            gap: 0.5em;
+            text-transform: uppercase;
+            transition: var(--theme-button_transition);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+
+        .newsBanner_button:hover {
+            background: #fff;
+            transform: translateY(-1px);
+        }
+
+        .ipsBox {
+            box-shadow: var(--box--boxShadow);
+            border-radius: var(--box--radius);
+            background-color: var(--box--backgroundColor);
+        }
+
+        .ipsBox_alt {
+            background-color: rgba(var(--theme-area_background), 0.5);
+        }
+
+        .ipsBox--child {
+            box-shadow: 0px 0px 0px 1px rgba(var(--theme-text_light), 0.2), var(--box--boxShadow);
+        }
+
+        @media screen and (max-width: 800px) {
+            .newsBanner {
+                flex-direction: column;
+                        background: transparent;
+        border: none;
+                padding: 1.5em;
+                gap: 1.5em;
+            }
+
+            .newsBanner > div {
+                justify-content: center;
+                text-align: center;
+            }
+
+            .newsBanner_desc {
+                font-size: 1em;
+            }
+
+            .newsBanner_button {
+                width: 100%;
+                margin-top: 0;
+                padding: 1em 2em;
+            }
+
+            .newsBanner_text {
+                margin-left: 0;
+                text-align: center;
+            }
+
+            .newsBanner img {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="newsBanner ">
+        <div>
+            <img style="border-radius: 10px;" src="https://uxwing.com/wp-content/themes/uxwing/download/brands-and-social-media/discord-square-color-icon.png" width="60" height="60" alt="PayPal icon">
+            <div class="newsBanner_text">
+                <h2 class="newsBanner_title">Stay Informed About Updates!</h2>
+                <p class="newsBanner_desc">To stay up to date with our product status and updates, make sure to join our discord!</p>
+            </div>
+        </div>
+<a href="https://discord.gg/visioncheats" target="_blank" rel="noopener noreferrer" class="heroButton-primary">
+    Join Discord
+</a>
+    </div>
+</body>
+</html>

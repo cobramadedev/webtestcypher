@@ -1,0 +1,209 @@
+<div class="feedbacks-container component" data-component-id="{{ componentId }}">
+  <section class="py-5-nav">
+    <!-- Add your section title here if needed -->
+    <div class="section-title">
+      <h2>Customer Reviews</h2>
+    </div>
+        <div class="section-subtitle">
+      <p>Here’s what our customers have to say about our products!</p>
+    </div>
+    
+    <div class="testimonials row">
+      {% for feedback in feedbacks %}
+      <div class="col-12 col-md-6 col-lg-4 col-xl-3">
+        {% render_snippet "feedback-card.njk", feedback=feedback %}
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% if feedbacksPaginator and feedbacksPaginator.last_page > 1 %}
+      {% render_snippet "pagination.njk", paginator=feedbacksPaginator %}
+    {% endif %}
+  </section>
+</div>
+
+<style>
+  .feedbacks-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .py-5-nav {
+    padding: 2rem 0;
+  }
+
+  .section-title {
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .section-title h2 {
+    font-size: 3rem;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .section-title h2 .first-word {
+    -webkit-text-stroke: 2px #9900ff;
+    color: transparent;
+    margin-right: 0.3em;
+  }
+
+  .section-title h2 .rest-words {
+    color: white;
+  }
+
+  /* Browser fallback for -webkit-text-stroke */
+  @supports not (-webkit-text-stroke: 1px) {
+    .section-title h2 .first-word {
+      color: #9900ff;
+      text-shadow: 
+        -1px -1px 0 #9900ff,
+        1px -1px 0 #9900ff,
+        -1px 1px 0 #9900ff,
+        1px 1px 0 #9900ff;
+    }
+  }
+
+  .testimonials.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin: -12px; /* Negative margin to offset column padding */
+  }
+
+  .testimonials .col-12,
+  .testimonials .col-md-6,
+  .testimonials .col-lg-4,
+  .testimonials .col-xl-3 {
+    padding: 12px; /* Creates 24px gap between items */
+    display: flex;
+  }
+
+  /* Base column styles */
+  .col-12 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  /* Responsive grid system */
+  @media (min-width: 768px) {
+    .col-md-6 {
+      flex: 0 0 50%;
+      max-width: 50%;
+    }
+  }
+
+  @media (min-width: 992px) {
+    .col-lg-4 {
+      flex: 0 0 33.333333%;
+      max-width: 33.333333%;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .col-xl-3 {
+      flex: 0 0 25%;
+      max-width: 25%;
+    }
+  }
+
+  /* Mobile responsive adjustments */
+  @media (max-width: 768px) {
+    .feedbacks-container {
+      padding: 15px;
+    }
+
+    .section-title {
+      margin-bottom: 1.5rem;
+    }
+
+    .section-title h2 {
+      font-size: 2.6rem;
+    }
+
+    .section-title h2 .first-word {
+      -webkit-text-stroke: 1.5px #9900ff;
+      margin-right: 0.2em;
+    }
+
+    .testimonials.row {
+      margin: -8px;
+    }
+
+    .testimonials .col-12,
+    .testimonials .col-md-6,
+    .testimonials .col-lg-4,
+    .testimonials .col-xl-3 {
+      padding: 8px;
+    }
+
+    .py-5-nav {
+      padding: 1.5rem 0;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .feedbacks-container {
+      padding: 10px;
+    }
+
+    .section-title h2 {
+      font-size: 2rem;
+    }
+
+    .section-title h2 .first-word {
+      -webkit-text-stroke: 1px #9900ff;
+      margin-right: 0.15em;
+    }
+
+    .testimonials.row {
+      margin: -6px;
+    }
+
+    .testimonials .col-12,
+    .testimonials .col-md-6,
+    .testimonials .col-lg-4,
+    .testimonials .col-xl-3 {
+      padding: 6px;
+    }
+
+    .py-5-nav {
+      padding: 1rem 0;
+    }
+  }
+
+  @media (max-width: 320px) {
+    .section-title h2 {
+      font-size: 1.8rem;
+    }
+
+    .feedbacks-container {
+      padding: 8px;
+    }
+  }
+
+  /* Ensure feedback cards fill the column height */
+  .testimonials [class*="col-"] > * {
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const titleElement = document.querySelector('.section-title h2');
+    if (titleElement) {
+      const text = titleElement.textContent.trim();
+      const words = text.split(' ');
+      
+      if (words.length > 0) {
+        const firstWord = words[0];
+        const restWords = words.slice(1).join(' ');
+        
+        titleElement.innerHTML = `<span class="first-word">${firstWord}</span><span class="rest-words">${restWords}</span>`;
+      }
+    }
+  });
+</script>

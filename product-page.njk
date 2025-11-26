@@ -1,0 +1,848 @@
+<script>
+  document.addEventListener('alpine:init', () => {
+    Alpine.data('productForm', () => ({
+      product: {{ product | json }},
+      productAddons: {{ productAddons | json }},
+      activeVariant: 0,
+      quantity: {{ product.quantity_min or 1 }},
+      isEmbed: {{ 'true' if is_embed else 'false' }},
+      addingToCart: false,
+      addedToCart: false,
+      buyingNow: false,
+      buyNowError: null,
+      buyNowDisabled: false,
+      altchaPayload: null,
+
+      get variant() {
+        return this.product.variants[this.activeVariant];
+      },
+
+      init: function () {
+        for (let i = 0; i < this.product.variants.length; i++) {
+          if (this.product.variants[i].stock !== 0) {
+            this.activeVariant = i;
+            break;
+          }
+        }
+
+        if (!this.activeVariant) {
+          this.activeVariant = 0;
+        }
+
+        if (this.variant.quantity_min) {
+          this.quantity = this.variant.quantity_min;
+        }
+
+        this.$watch('activeVariant', () => {
+          this.quantity = this.product.quantity_min || 1;
+
+          if (this.variant.quantity_min) {
+            this.quantity = this.variant.quantity_min;
+          }
+
+          this.addedToCart = false;
+        });
+
+        this.$watch('quantity', () => {
+          this.addedToCart = false;
+        });
+
+        const that = this;
+
+        const urlParams = new URLSearchParams(window.location.search);
+
+        if (urlParams.has('quantity')) {
+          this.quantity = parseInt(urlParams.get('quantity'));
+        }
+
+        if (urlParams.has('variant')) {
+          const variantIndex = this.product.variants.findIndex(variant => variant.name === urlParams.get('variant'));
+          if (variantIndex !== -1) {
+            this.activeVariant = variantIndex;
+          }
+        }
+
+        {% if altcha and not properties.hide_buy_now %}
+          this.addAltchaEventListener();
+        {% endif %}
+      },
+
+      get availableVolumeDiscount() {
+        if (this.product.volume_discounts) {
+          const volumeDiscounts = this.product.volume_discounts.sort((a, b) => a.quantity - b.quantity);
+
+          for (const volumeDiscount of volumeDiscounts) {
+            if (this.quantity < parseInt(volumeDiscount.quantity)) {
+              return volumeDiscount;
+            }
+          }
+        }
+
+        return null;
+      },
+
+      get totalPrice() {
+        let price = this.variant.price * this.quantity;
+        let priceBeforeDiscounts = price;
+
+        if (this.product.volume_discounts) {
+          const volumeDiscounts = this.product.volume_discounts.sort((a, b) => b.quantity - a.quantity);
+
+          for (const volumeDiscount of volumeDiscounts) {
+            if (this.quantity >= parseInt(volumeDiscount.quantity)) {
+              price = price - (priceBeforeDiscounts * parseInt(volumeDiscount.percentage) / 100);
+              break;
+            }
+          }
+        }
+
+        if (this.appCart.items.length > 0) {
+          for (const item of this.appCart.items) {
+            if (item.parentVariantId === this.variant.id) {
+              const addonVariant = this.productAddons.find(addon => addon.id === item.productId && addon.variants.some(variant => variant.id === item.variantId));
+              if (addonVariant) {
+                const addonPrice = addonVariant.variants.find(variant => variant.id === item.variantId).price;
+                price += addonPrice * item.quantity;
+              }
+            }
+          }
+        }
+
+        if (price < 0) {
+          price = 0;
+        }
+        const formattedPrice = price.toFixed(2);
+
+        return formattedPrice;
+      },
+
+      get outOfStock() {
+        if (this.variant) {
+          if (this.variant.stock === 0) {
+            return true;
+          }
+
+          if (this.variant.quantity_min > 0 && this.variant.stock !== -1 && !this.product.hide_stock_count && this.variant.stock < this.variant.quantity_min) {
+            return true;
+          }
+        }
+
+        return false;
+      },
+
+      get minQuantity() {
+        const min = this.variant.quantity_min || 1;
+
+        if (this.variant.stock === 0) {
+          return 0;
+        }
+
+        return min;
+      },
+
+      get maxQuantity() {
+        const max = this.variant.quantity_max || 10000;
+
+        if (this.variant.stock === 0) {
+          return 0;
+        }
+
+        if (this.product.hide_stock_count) {
+          return max;
+        }
+
+        if (this.variant.stock === -1) {
+          return max;
+        }
+
+        return Math.min(max, this.variant.stock);
+      },
+
+      changeQuantity: function (quantity) {
+        const min = this.minQuantity;
+        const max = this.maxQuantity;
+        const newQuantity = Math.min(Math.max(min, quantity), max);
+
+        this.quantity = newQuantity;
+      },
+
+      get cartLimitReached() {
+        return this.appCart.items.length >= {{ shop.max_cart_limit }};
+      },
+
+      addToCart: function () {
+        if (this.addedToCart) {
+          window.location.href = '{{ '/cart' | shopUrl }}';
+          return;
+        }
+
+        this.addingToCart = true;
+
+        const productId = this.product.id;
+        const variantId = this.variant.id;
+        const quantity = this.quantity;
+
+        this.appCart.add(productId, variantId, quantity);
+
+        setTimeout(() => {
+          this.addedToCart = true;
+          this.addingToCart = false;
+        }, 1000);
+      },
+
+      addAltchaEventListener: function () {
+        this.$refs.altcha.addEventListener('statechange', (event) => {
+          if (event.detail.state === 'verifying') {
+            this.buyNowDisabled = true;
+          } else if (event.detail.state === 'verified') {
+            this.buyNowDisabled = false;
+            this.altchaPayload = event.detail.payload;
+          }
+        });
+      },
+
+      generateRecaptchaToken: async function () {
+        return new Promise((resolve) => {
+          grecaptcha.ready(
+            () =>
+              void (async () => {
+                const token = await grecaptcha.execute(
+                  '{{ shop.recaptcha_key }}',
+                  { action: 'buynow_s{{ shop.id }}' },
+                );
+
+                resolve(token);
+              })(),
+          );
+        });
+      },
+
+      buyNow: async function () {
+        if (this.buyingNow) {
+          return;
+        }
+
+        const buyNowCart = [{
+          productId: this.product.id,
+          variantId: this.variant.id,
+          quantity: this.quantity,
+        }];
+
+        if (this.appCart.items.length > 0) {
+          for (const item of this.appCart.items) {
+            if (item.parentVariantId === this.variant.id) {
+              buyNowCart.push({
+                productId: item.productId,
+                variantId: item.variantId,
+                parentVariantId: item.parentVariantId,
+                quantity: item.quantity,
+              });
+            }
+          }
+        }
+
+        const formData = {
+          cart: buyNowCart,
+          currency: this.appCurrency.currency,
+          shopId: '{{ shop.id }}',
+        };
+
+        if (window.shopCustomer?.email) {
+          formData.email = window.shopCustomer.email;
+        }
+
+        {% if altcha %}
+          if (this.altchaPayload) {
+            formData.altcha = this.altchaPayload;
+          }
+        {% elif shop.recaptcha_key %}
+          try {
+            formData.recaptchaToken = await this.generateRecaptchaToken();
+          } catch (error) {
+            this.buyNowError = 'reCAPTCHA cannot be loaded. Please refresh the page and turn off any ad blockers.';
+            this.buyingNow = false;
+            return;
+          }
+        {% endif %}
+
+        try {
+          this.buyingNow = true;
+
+          const response = await fetch('{{ '/v1/checkout' | apiInternalUrl }}', {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData),
+          });
+
+          const responseData = await response.json();
+
+          if (responseData.url) {
+            this.checkoutUrl = responseData.url;
+
+            // Open in new tab if we're in an embed.
+            if (this.isEmbed) {
+              window.open(this.checkoutUrl, '_blank');
+              this.isLoadingModalOpen = true;
+            } else {
+              window.location.href = this.checkoutUrl;
+            }
+          } else {
+            this.buyingNow = false;
+            this.buyNowError = responseData?.message || 'Error in the AJAX request.';
+          }
+        } catch (error) {
+          console.error(error);
+          this.buyingNow = false;
+          this.buyNowError = 'Unexpected error. Please refresh the page and try again.';
+        }
+      }
+    }));
+  });
+</script>
+
+<script>
+  window.addEventListener('load', () => {
+    if (document.querySelector('select[name="variant"]')) {
+     new Choices('select[name="variant"]', { searchPlaceholderValue: 'Search for a variant...', shouldSort: false });
+    }
+  });
+</script><div class="product-wrapper component" data-component-id="{{ componentId }}">
+  <div class="container-fluid" style="max-width: 1650px; margin: 0 auto;">
+    <section class="py-5-nav">
+      <div class="container-fluid px-4 px-lg-5 my-5" style="max-width: 1650px; margin: 0 auto;">
+        <!-- Main Product Container -->
+        <div class="row gx-4 gx-lg-5 mb-5">
+          <div class="col-lg-12">
+            <div class="product-main-container p-4 rounded" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+              <div class="row gx-4 gx-lg-5">
+                <!-- Product Image Section -->
+                <div class="col-lg-6">
+                  {% if product.image_urls|length > 0 %}
+                  <div class="carousel slide mb-3" id="productImageCarousel" data-bs-ride="carousel">
+                    <div class="carousel-inner rounded">
+                      {% for image in product.image_urls %}
+                      <div class="carousel-item {{ 'active' if loop.first }}">
+                        <img src="{{ image }}" class="d-block w-100 rounded" style="max-height: 400px; object-fit: cover;" />
+                      </div>
+                      {% endfor %}
+                    </div>
+                    {% if product.image_urls|length > 1 %}
+                    <div class="thumbnails mt-3" style="display: flex; flex-wrap: wrap; gap: 4px;">
+                      {% for image in product.image_urls %}
+                      <button
+                        type="button"
+                        data-bs-target="#productImageCarousel"
+                        data-bs-slide-to="{{ loop.index0 }}"
+                        class="thumbnail-btn {{ 'active' if loop.first }}"
+                        style="border: none; border-radius: 8px; overflow: hidden; background: transparent; padding: 0;"
+                      >
+                        <img src="{{ image }}" style="width: 80px; height: auto; object-fit: contain; display: block;" />
+                      </button>
+                      {% endfor %}
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% elif product.image_url %}
+                  <img src="{{ product.image_url }}" class="card-img-top mb-3 rounded" style="max-height: 400px; object-fit: contain; background: rgba(0,0,0,0.1); border: 2px solid rgba(255,255,255,0.3);" />
+                  {% else %}
+                  <div
+                    class="card-img-top product-img-placeholder text-center mb-3 rounded d-flex align-items-center justify-content-center"
+                    style="color: {{ global.properties.theme_color }}; height: 400px; background: rgba(255,255,255,0.1);"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="64"
+                      height="64"
+                      viewBox="0 0 256 256"
+                      class="large"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="m222.72 67.91l-88-48.18a13.9 13.9 0 0 0-13.44 0l-88 48.18A14 14 0 0 0 26 80.18v95.64a14 14 0 0 0 7.28 12.27l88 48.18a13.92 13.92 0 0 0 13.44 0l88-48.18a14 14 0 0 0 7.28-12.27V80.18a14 14 0 0 0-7.28-12.27ZM127 30.25a2 2 0 0 1 1.92 0L212.51 76l-33.94 18.57l-84.52-46.26ZM122 223l-83-45.43a2 2 0 0 1-1-1.75V86.66l84 46ZM43.49 76l38.07-20.85l84.51 46.26L128 122.24ZM218 175.82a2 2 0 0 1-1 1.75L134 223v-90.36l36-19.71V152a6 6 0 0 0 12 0v-45.63l36-19.71Z"
+                      />
+                    </svg>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <div class="col-lg-6">
+                  <div x-data="productForm">
+                    <h1 class="display-6 fw-bolder mb-3">{{ product.name }}</h1>
+                    
+                    {% if product.product_badges.page|length > 0 %}
+                      <div class="badges mb-3 d-flex flex-wrap gap-2">
+                        {% for productBadge in product.product_badges.page %}
+                          <span class="badge px-3 py-2 rounded-pill" style="background-color: {{ productBadge.color }}; color: white;">
+                            {% if productBadge.icon %}
+                              <i class="{{ productBadge.icon }} me-1"></i>
+                            {% endif %}
+                            {{ productBadge.label }}
+                          </span>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if product.status_color or product.status_text %}
+                      <div class="status mb-3" data-color="{{ product.status_color }}" data-label="{{ product.status_text }}">
+                        <div class="d-flex align-items-center">
+                          <div class="indicator me-2" style="width: 12px; height: 12px; border-radius: 50%; background-color: {{ product.status_color }};">
+                            <div class="pulsating" style="width: 100%; height: 100%; border-radius: 50%; background-color: {{ product.status_color }}; animation: pulse 2s infinite;"></div>
+                          </div>
+                          <span class="label" style="color: {{ product.status_color }};">
+                            {{ product.status_text }}
+                          </span>
+                        </div>
+                      </div>
+                    {% endif %}
+
+                    {% if 'sales' in liveStats or 'views' in liveStats %}
+                      <div class="live-stats mb-4">
+                        {% if 'views' in liveStats %}
+                          <div class="d-flex align-items-center gap-2 mb-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"></path></svg>
+                            <small class="text-muted">
+                              <strong>{{ liveStats.views }}</strong>
+                              {{ 'person is' if liveStats.views == 1 else 'people are' }} currently viewing this
+                            </small>
+                          </div>
+                        {% endif %}
+                        {% if 'sales' in liveStats %}
+                          {% set salesCountHoursLabelMap = {
+                            '1': 'hour',
+                            '6': '6 hours',
+                            '12': '12 hours',
+                            '24': '24 hours',
+                            '168': '7 days',
+                            '720': '30 days'
+                          } %}
+                          <div class="d-flex align-items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"></path></svg>
+                            <small class="text-muted">
+                              <strong>{{ liveStats.sales }}</strong>
+                              {{ 'person has' if liveStats.sales == 1 else 'people have' }} purchased this{{ '.' if not product.sales_count_hours in salesCountHoursLabelMap else (' in the last ' ~ salesCountHoursLabelMap[product.sales_count_hours] ~ '.') }}
+                            </small>
+                          </div>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+
+                    <div class="pricing-section mb-4">
+                      <div class="price">
+                        <h3 class="mb-0" x-text="appCurrency.format(totalPrice, '{{ product.currency }}')"></h3>
+                      </div>
+                    </div>
+
+                    {% if product.variants.length > 1 %}
+                      <div class="product-variants-horizontal mb-4">
+                        <div class="row g-2">
+                          {% for variant in product.variants %}
+                            <div class="col-lg-4 col-md-6">
+                              <div 
+                                class="variant-option p-3 rounded d-flex flex-column"
+                                style="cursor: pointer; background: rgba(255,255,255,0.05); border: none; transition: all 0.3s ease; min-height: 90px;"
+                                :class="activeVariant === {{ loop.index0 }} ? 'bg-primary bg-opacity-10' : ''"
+                                @click="activeVariant = {{ loop.index0 }}"
+                                {{ 'title="Out of Stock"' if variant.stock === 0 }}
+                              >
+                                <div class="d-flex justify-content-between align-items-start mb-2 flex-grow-1">
+                                  <h6 class="mb-0">{{ variant.name }}</h6>
+                                  <small class="text-muted text-end" style="font-size: 0.75rem;">
+                                    {% if variant.stock === 0 %}
+                                      <span class="text-danger">No stock</span>
+                                    {% elif variant.stock === -1 %}
+                                      <span>In Stock</span>
+                                    {% else %}
+                                      <span>In Stock ({{ variant.stock }})</span>
+                                    {% endif %}
+                                  </small>
+                                </div>
+                                <div class="mt-auto">
+                                  <div class="price fw-bold">
+                                    <span x-text="appCurrency.format({{ variant.price }}, '{{ product.currency }}')">
+                                      {{ formatPrice(variant.price, product.currency) }}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          {% endfor %}
+                        </div>
+                      </div>
+                    {% endif %}
+
+                    <form @submit.prevent="buyNow">
+                      <div class="row mb-2">
+                        <div class="mb-3 col-12">
+                          <label for="quantity" class="form-label">Quantity</label>
+                          <div class="input-group col-4">
+                            <button
+                              @click="changeQuantity(quantity - 1)"
+                              type="button"
+                              class="btn btn-outline-primary input-group-btn"
+                              :disabled="outOfStock || quantity <= minQuantity"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke-width="1.5"
+                                stroke="currentColor"
+                                width="16"
+                                height="16"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M19.5 12h-15"
+                                />
+                              </svg>
+                            </button>
+                            <input
+                              type="number"
+                              class="form-control"
+                              name="quantity"
+                              x-model.number="quantity"
+                              :disabled="outOfStock"
+                            />
+                            <button
+                              @click="changeQuantity(quantity + 1)"
+                              type="button"
+                              class="btn btn-outline-primary input-group-btn"
+                              :disabled="outOfStock || quantity >= maxQuantity"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke-width="1.5"
+                                stroke="currentColor"
+                                width="16"
+                                height="16"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M12 4.5v15m7.5-7.5h-15"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+
+                          <small
+                            x-show="!outOfStock && (quantity < minQuantity || quantity > maxQuantity)"
+                            x-cloak
+                            class="form-text text-danger"
+                          >
+                            Please enter a valid quantity (from <span x-text="minQuantity"></span> to <span x-text="maxQuantity"></span>).
+                          </small>
+
+                          <div x-show="availableVolumeDiscount" {{ 'x-cloak' if not product.volume_discounts }}>
+                            <div class="form-control text-center mt-2">
+                              Buy <span x-text="availableVolumeDiscount?.quantity - quantity"></span> more to get a <span x-text="availableVolumeDiscount?.percentage"></span>% discount.
+                            </div>
+                          </div>
+                        </div>
+
+                        {% if productAddons and productAddons.length > 0 %}
+                          <div class="mb-3 col-12">
+                            <label class="form-label">Addons</label>
+                            <div class="d-flex flex-column gap-2">
+                              {% for addon in productAddons %}
+                                <div class="addon-item d-flex align-items-center justify-content-between gap-3 p-3 rounded">
+                                  <div class="d-flex align-items-center gap-2 flex-grow-1">
+                                    {% if addon.image_urls and addon.image_urls[0] %}
+                                      <img 
+                                        src="{{ addon.image_urls[0] }}" 
+                                        alt="{{ addon.name }}"
+                                        class="addon-image rounded"
+                                      >
+                                    {% endif %}
+                                    <div class="flex-grow-1">
+                                      <p class="mb-1 fw-medium">{{ addon.name }}</p>
+                                      {% if addon.description %}
+                                        <p class="mb-1 small text-muted" style="white-space: pre-line;">{{ addon.description }}</p>
+                                      {% endif %}
+                                    </div>
+                                  </div>
+                                  <div class="d-flex align-items-center gap-3">
+                                    <span class="fw-medium" x-text="appCurrency.format('{{ addon.variants[0].price }}', '{{ addon.currency }}')">
+                                      {{ formatPrice(addon.variants[0].price, addon.currency) }}
+                                    </span>
+                                    <template x-if="!appCart.isInCart({{ addon.variants[0].id }}, variant.id)">
+                                      <button
+                                        type="button"
+                                        x-on:click="appCart.add({{ addon.id }}, {{ addon.variants[0].id }}, 1, variant.id)"
+                                        class="btn btn-sm btn-addon-add d-flex justify-content-center align-items-center gap-1"
+                                        :disabled="outOfStock || product.visibility == 'on_hold' || cartLimitReached || addingToCart"
+                                      >
+                                        <span>Add</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                                          <path d="M12 21q-.425 0-.712-.288T11 20v-7H4q-.425 0-.712-.288T3 12t.288-.712T4 11h7V4q0-.425.288-.712T12 3t.713.288T13 4v7h7q.425 0 .713.288T21 12t-.288.713T20 13h-7v7q0 .425-.288.713T12 21"/>
+                                        </svg>
+                                      </button>
+                                    </template>
+                                    <template x-if="appCart.isInCart({{ addon.variants[0].id }}, variant.id)">
+                                      <button
+                                        type="button"
+                                        x-show="appCart.isInCart({{ addon.variants[0].id }}, variant.id)"
+                                        x-on:click="appCart.remove({{ addon.variants[0].id }}, variant.id)"
+                                        class="btn btn-sm btn-addon-remove d-flex justify-content-center align-items-center gap-1"
+                                        :disabled="outOfStock || product.visibility == 'on_hold' || cartLimitReached || addingToCart"
+                                      >
+                                        <span>Remove</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(45deg);">
+                                          <path d="M12 21q-.425 0-.712-.288T11 20v-7H4q-.425 0-.712-.288T3 12t.288-.712T4 11h7V4q0-.425.288-.712T12 3t.713.288T13 4v7h7q.425 0 .713.288T21 12t-.288.713T20 13h-7v7q0 .425-.288.713T12 21"/>
+                                        </svg>
+                                      </button>
+                                    </template>
+                                  </div>
+                                </div>
+                              {% endfor %}
+                            </div>
+                          </div>
+                        {% endif %}
+
+                        {% if altcha and not properties.hide_buy_now %}
+                          <div
+                            x-cloak
+                            x-show="!altchaPayload"
+                            class="transition-opacity"
+                            x-transition:enter="transition ease-out duration-300 transform"
+                            x-transition:enter-start="opacity-0"
+                            x-transition:enter-end="opacity-100"
+                            x-transition:leave="transition ease-in duration-200 transform"
+                            x-transition:leave-start="opacity-100"
+                            x-transition:leave-end="opacity-0"
+                          >
+                            <altcha-widget
+                              challengejson='{{ altcha | json }}'
+                              auto="onload"
+                              hidefooter="true"
+                              hidelogo="true"
+                              x-ref="altcha"
+                            ></altcha-widget>
+                          </div>
+                        {% endif %}
+
+                        <div
+                          x-cloak
+                          x-show="buyNowError"
+                          class="transition-opacity"
+                          x-transition:enter="transition ease-out duration-300 transform"
+                          x-transition:enter-start="opacity-0" 
+                          x-transition:enter-end="opacity-100"
+                          x-transition:leave="transition ease-in duration-200 transform"
+                          x-transition:leave-start="opacity-100" 
+                          x-transition:leave-end="opacity-0"
+                        >
+                          <div
+                            class="alert alert-warning"
+                            role="alert"
+                            x-text="buyNowError"
+                          ></div>
+                        </div>
+                        
+                        <div class="d-flex flex flex-column flex-lg-row mt-4 gap-3 buy-buttons">
+                          {% if not properties.hide_add_to_cart %}
+                          <div class="col">
+                            <button
+                              type="button"
+                              x-on:click="addToCart"
+                              class="w-100 btn btn-primary"
+                              :disabled="outOfStock || product.visibility == 'on_hold' || cartLimitReached || addingToCart"
+                            >
+                              <template x-if="!addingToCart && !addedToCart">
+                                <span class="d-flex align-items-center justify-content-center gap-2">
+                                  <span x-text="cartLimitReached ? 'Cart Limit Reached' : 'Add to Cart'"></span>
+                                  <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="currentColor" viewBox="0 0 256 256" width="20" height="20"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"></path></svg>
+                                </span>
+                              </template>
+                              <template x-if="addingToCart">
+                                <span class="d-flex align-items-center justify-content-center gap-2">
+                                  <span>Adding...&nbsp;&nbsp;</span>
+                                  <svg xmlns="http://www.w3.org/2000/svg" class="size-5 animate-spin" fill="currentColor" viewBox="0 0 256 256" width="20" height="20"><path d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"></path></svg>
+                                </span>
+                              </template>
+                              <template x-if="addedToCart">
+                                <span class="d-flex align-items-center justify-content-center gap-2">
+                                  <span>Go to Cart</span>
+                                  <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="currentColor" viewBox="0 0 256 256" width="20" height="20"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+                                </span>
+                              </template>
+                            </button>
+                          </div>
+                          {% endif %}
+                          {% if not properties.hide_buy_now %}
+                            <div class="col">
+                              <button
+                                type="submit"
+                                class="w-100 btn btn-outline-primary"
+                                :disabled="outOfStock || product.visibility == 'on_hold' || buyingNow || buyNowDisabled"
+                              >
+                                <span>Buy Now</span>
+                                <template x-if="!buyingNow">
+                                  <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="currentColor" viewBox="0 0 256 256" width="20" height="20"><path d="M237.66,122.34l-96-96A8,8,0,0,0,128,32V72H104a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8h24v40a8,8,0,0,0,13.66,5.66l96-96A8,8,0,0,0,237.66,122.34ZM144,204.69V176a8,8,0,0,0-8-8H112V88h24a8,8,0,0,0,8-8V51.31L220.69,128ZM48,80v96a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm32,0v96a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"></path></svg>
+                                </template>
+                                <template x-if="buyingNow">
+                                  <svg xmlns="http://www.w3.org/2000/svg" class="size-5 animate-spin" fill="currentColor" viewBox="0 0 256 256" width="20" height="20"><path d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232.128Z"></path></svg>
+                                </template>
+                              </button>
+                            </div>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row gx-4 gx-lg-5 mb-4">
+          <div class="col-12">
+            <div class="description-container p-4 rounded" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+              <div class="d-flex align-items-center mb-3">
+                <i class="bi bi-file-text me-3" style="font-size: 1.5rem;"></i>
+              </div>
+              <div class="editor">
+                {{ product.description | safe }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if product.product_tabs|length > 0 %}
+        <div class="row gx-4 gx-lg-5">
+          <div class="col-12">
+            <div class="row g-3">
+              {% for productTab in product.product_tabs %}
+                <div class="col-lg-3 col-md-6">
+                  <div class="description-card p-4 rounded h-100" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                    <div class="d-flex flex-column align-items-center text-center mb-3">
+                      {% if productTab.icon %}
+                        <i class="{{ productTab.icon }} mb-2" style="font-size: 1.5rem;"></i>
+                      {% else %}
+                        <i class="bi bi-info-circle mb-2" style="font-size: 1.5rem;"></i>
+                      {% endif %}
+                      <h5>{{ productTab.title }}</h5>
+                    </div>
+                    <div class="editor">
+                      {{ productTab.content | safe }}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if productUpsells.length > 0 %}
+          <div class="row gx-4 gx-lg-5 mt-5">
+            <div class="col">
+              <div class="section-title">
+                <h2>Commonly Bought Together</h2>
+              </div>
+              <div class="row products">
+                {% set ogProduct = product %}
+                {% for upsell in productUpsells %}
+                  {% render_snippet "product-card.njk", product=upsell %}
+                {% endfor %}
+                {% set product = ogProduct %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% if 'latestOrders' in liveStats and liveStats.latestOrders|length > 0 %}
+  <link href="https://cdn.jsdelivr.net/npm/flag-icons@7.3.2/css/flag-icons.min.css" rel="stylesheet" integrity="sha256-tyPeBlnZW2qWbAF1hQiCt9qo6SOgOSymvJBum+FrrwI=" crossorigin="anonymous">
+  <div x-data="salesNotifications" x-cloak class="notification-container">
+    <div x-show="show" class="notification-popup">
+      <template x-if="order">
+        <div class="notification-content">
+          {% if product.image_urls|length > 0 %}
+            <div class="notification-image-container">
+              <img src="{{ product.image_urls[0] }}" alt="{{ product.name }} image" class="notification-image">
+            </div>
+          {% endif %}
+          <div class="notification-text truncate">
+            <p class="notification-text-primary text-muted">
+              Someone
+              <template x-if="order.country_code">
+                <span>from <i :class="`flag-icon fi fi-${order.country_code.toLowerCase()}`"></i></span>
+              </template>
+              purchased
+            </p>
+            <p class="notification-text-secondary">{{ product.name }}</p>
+            <p class="notification-text-tertiary text-muted">
+              <span x-text="getTimeAgo(order.completed_at)"></span>
+            </p>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+  
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('salesNotifications', () => ({
+        displayTime: 8000,
+        initTimeMin: 2000,
+        initTimeMax: 4000,
+        nextTimeMin: 8000,
+        nextTimeMax: 12000,
+        latestOrders: {{ liveStats.latestOrders | json }},
+        show: false,
+        get order() { return this.latestOrders.length > 0 ? this.latestOrders[0] : null; },
+        getRandomInterval(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; },
+        getTimeAgo(input) {
+          const date = (input instanceof Date) ? input : new Date(input);
+          const formatter = new Intl.RelativeTimeFormat('en');
+          const ranges = { years: 3600 * 24 * 365, months: 3600 * 24 * 30, weeks: 3600 * 24 * 7, days: 3600 * 24, hours: 3600, minutes: 60, seconds: 1 };
+          const secondsElapsed = (date.getTime() - Date.now()) / 1000;
+          for (let key in ranges) {
+            if (ranges[key] < Math.abs(secondsElapsed)) {
+              const delta = secondsElapsed / ranges[key];
+              return formatter.format(Math.round(delta), key);
+            }
+          }
+          return 'just now';
+        },
+        showNotification() {
+          if (this.latestOrders.length === 0) return;
+          this.show = true;
+          setTimeout(() => {
+            this.show = false;
+            setTimeout(() => {
+              this.latestOrders.shift();
+              if (this.latestOrders.length > 0) {
+                setTimeout(() => this.showNotification(), this.getRandomInterval(this.nextTimeMin, this.nextTimeMax));
+              }
+            }, 500);
+          }, this.displayTime);
+        },
+        init() { setTimeout(() => this.showNotification(), this.getRandomInterval(this.initTimeMin, this.initTimeMax)); }
+      }));
+    });
+  </script>
+{% endif %}
+
+{% if product.image_urls|length > 1 %}
+<script>
+  document.querySelectorAll('.thumbnail-btn').forEach((button, index) => {
+    button.addEventListener('click', () => {
+      button.parentNode.querySelectorAll('.thumbnail-btn').forEach((btn) => {
+        btn.style.borderColor = 'transparent';
+      });
+      button.style.borderColor = '#007bff';
+    });
+  });
+</script>
+{% endif %}

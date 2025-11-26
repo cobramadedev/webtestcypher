@@ -1,0 +1,53 @@
+<div class="payment-methods">
+  <div class="payment-methods__item">
+    <img src="https://rxirr.com/uploads/set_resources_10/6f628cd3d1d6e3916bff8c86e82d043a_visa.svg" alt="Visa">
+  </div>
+  <div class="payment-methods__item">
+    <img src="https://rxirr.com/uploads/set_resources_10/6f628cd3d1d6e3916bff8c86e82d043a_mastercard.svg" alt="Mastercard">
+  </div>
+
+  <div class="payment-methods__item">
+    <img src="https://rxirr.com/uploads/set_resources_10/6f628cd3d1d6e3916bff8c86e82d043a_gpay.svg" alt="Google Pay">
+  </div>
+  <div class="payment-methods__item">
+    <img src="https://rxirr.com/uploads/set_resources_10/6f628cd3d1d6e3916bff8c86e82d043a_applepay.svg" alt="Apply Pay">
+  </div>
+</div>
+<style>
+        .payment-methods {
+            display: flex;
+            max-width: 1600px;
+            margin: -10px auto 2em auto; /* Consolidated margin declaration */
+            width: 100%;
+            border: 1px solid rgb(var(--theme-area_background_light));
+            align-items: center;
+            justify-content: space-between;
+            padding: 2em;
+            background: rgba(31, 31, 31, 0.3);
+            border-radius: 8px;
+            gap: 1rem; /* Add gap for better spacing */
+        }
+
+.payment-methods__item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.payment-methods__item img {
+    height: 55px;
+    width: auto;
+    opacity: 0.8;
+    transition: all 0.2s ease;
+}
+
+.payment-methods__item img:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+}
+  @media (max-width: 1200px) {
+    .payment-methods {
+              background: transparent;
+        border: none;
+    }
+</style>

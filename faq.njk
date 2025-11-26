@@ -1,0 +1,376 @@
+<style>
+
+
+        .faq-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+        .section-title {
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .section-title h2 {
+            font-size: 3rem;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .section-title h2 .first-word {
+            -webkit-text-stroke: 2px #9900ff;
+            color: transparent;
+            margin-right: 0.3em;
+        }
+
+        .section-title h2 .rest-words {
+            color: white;
+        }
+
+        @supports not (-webkit-text-stroke: 1px) {
+            .section-title h2 .first-word {
+                color: #9900ff;
+                text-shadow: 
+                    -1px -1px 0 #9900ff,
+                    1px -1px 0 #9900ff,
+                    -1px 1px 0 #9900ff,
+                    1px 1px 0 #9900ff;
+            }
+        }
+
+        .section-subtitle {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: rgb(var(--theme-text_color));
+        }
+
+        .mb-4 {
+            margin-bottom: 1.5rem;
+        }
+
+        .faq-item {
+            background-color: rgb(var(--theme-area_background_light));
+            border: 1px solid rgb(var(--theme-area_background_lighter));
+            border-radius: var(--border--radius);
+            margin-bottom: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .faq-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            cursor: pointer;
+            background-color: transparent;
+            border: none;
+            width: 100%;
+            text-align: left;
+            color: rgb(var(--theme-text_color));
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.2s ease;
+        }
+
+        .faq-header:hover {
+            background-color: rgb(var(--theme-area_background_lighter));
+        }
+
+        .faq-question {
+            color: rgb(var(--theme-text_color));
+            font-size: 16px;
+            font-weight: 500;
+            flex: 1;
+        }
+
+        .faq-arrow {
+            position: relative;
+            width: 14px;
+            height: 14px;
+            transition: transform 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+            flex-shrink: 0;
+            margin-left: 16px;
+        }
+
+        .faq-arrow::before,
+        .faq-arrow::after {
+            content: '';
+            position: absolute;
+            background-color: rgb(var(--theme-brand_primary));
+            transition: transform 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .faq-arrow::before {
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1.5px;
+            transform: translateY(-50%);
+        }
+
+        .faq-arrow::after {
+            top: 0;
+            left: 50%;
+            width: 1.5px;
+            height: 100%;
+            transform: translateX(-50%);
+        }
+
+        .faq-arrow.open {
+            transform: rotate(45deg);
+        }
+
+        .faq-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.9s cubic-bezier(0.25, 0.1, 0.25, 1);
+            background-color: rgb(var(--theme-area_background_light));
+        }
+
+        .faq-content.open {
+            max-height: 300px; /* Increased for longer content */
+        }
+
+        .faq-answer {
+            padding: 0 24px 24px 24px;
+            color: rgb(var(--theme-text_color));
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* MOBILE RESPONSIVE STYLES */
+        @media (max-width: 768px) {
+            .faq-container {
+                padding: 10px;
+            }
+
+            .section-title h2 {
+                font-size: 2.6rem;
+            }
+
+            .section-title h2 .first-word {
+                -webkit-text-stroke: 1.5px #9900ff;
+                margin-right: 0.2em;
+            }
+
+            .faq-header {
+                padding: 16px 20px;
+                font-size: 15px;
+            }
+
+            .faq-question {
+                font-size: 15px;
+                line-height: 1.4;
+            }
+
+            .faq-answer {
+                padding: 0 20px 20px 20px;
+                font-size: 13px;
+            }
+
+            .faq-arrow {
+                margin-left: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .section-title h2 {
+                font-size: 2rem;
+            }
+
+            .section-title h2 .first-word {
+                -webkit-text-stroke: 1px #9900ff;
+                margin-right: 0.15em;
+            }
+
+            .faq-container {
+                padding: 5px;
+            }
+
+            .faq-header {
+                padding: 14px 16px;
+                font-size: 14px;
+            }
+
+            .faq-question {
+                font-size: 14px;
+            }
+
+            .faq-answer {
+                padding: 0 16px 16px 16px;
+                font-size: 12px;
+            }
+
+            .faq-arrow {
+                width: 12px;
+                height: 12px;
+                margin-left: 10px;
+            }
+
+            .faq-content.open {
+                max-height: 400px; /* More space for mobile */
+            }
+        }
+
+        @media (max-width: 320px) {
+            .section-title h2 {
+                font-size: 1.8rem;
+            }
+
+            .faq-header {
+                padding: 12px 14px;
+            }
+
+            .faq-answer {
+                padding: 0 14px 14px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="faq-container">
+        <div class="section-title">
+            <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="section-subtitle">
+            <p>Get answers to the most common questions asked by new users.</p>
+        </div>
+      
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(0)">
+                <span class="faq-question">Is there a risk of being banned using the software?</span>
+                <div class="faq-arrow" id="arrow-0"></div>
+            </button>
+            <div class="faq-content" id="content-0">
+                <div class="faq-answer">
+                    Using third-party software always carries some risk. However, we ensure all our products are designed to be as safe as possible for users.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(1)">
+                <span class="faq-question">How do I know if a product works on my computer?</span>
+                <div class="faq-arrow" id="arrow-1"></div>
+            </button>
+            <div class="faq-content" id="content-1">
+                <div class="faq-answer">
+                    Each product page includes a detailed description and system requirements. We strongly recommend checking these before purchasing to ensure compatibility with your setup.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(2)">
+                <span class="faq-question">I need help, how can I contact you?</span>
+                <div class="faq-arrow" id="arrow-2"></div>
+            </button>
+            <div class="faq-content" id="content-2">
+                <div class="faq-answer">
+                    We offer dedicated 1:1 support through our Discord server. If you're having trouble with installation or setup, we also provide Anydesk remote support so our team can assist you directly on your PC.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(3)">
+                <span class="faq-question">How do I purchase a cheat key?</span>
+                <div class="faq-arrow" id="arrow-3"></div>
+            </button>
+            <div class="faq-content" id="content-3">
+                <div class="faq-answer">
+                    Simply choose your desired cheat from our store, add it to your cart, and proceed to checkout. After successful payment, you'll instantly receive your cheat key and setup instructions.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(4)">
+                <span class="faq-question">Are your cheats safe to use?</span>
+                <div class="faq-arrow" id="arrow-4"></div>
+            </button>
+            <div class="faq-content" id="content-4">
+                <div class="faq-answer">
+                    Our cheats are thoroughly tested for undetectability before release. While no cheat is 100% risk-free, we provide regular updates and detection status reports to help minimize ban risks.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(5)">
+                <span class="faq-question">Can I pay with cryptocurrency?</span>
+                <div class="faq-arrow" id="arrow-5"></div>
+            </button>
+            <div class="faq-content" id="content-5">
+                <div class="faq-answer">
+                    Yes, we accept Bitcoin (BTC) and Litecoin (LTC) for secure and anonymous payments.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(6)">
+                <span class="faq-question">How do I install and use the cheats?</span>
+                <div class="faq-arrow" id="arrow-6"></div>
+            </button>
+            <div class="faq-content" id="content-6">
+                <div class="faq-answer">
+                    After purchase, you'll receive a step-by-step installation guide and video tutorials. If needed, our support team is available via Discord to assist with cheat injection and configuration.
+                </div>
+            </div>
+        </div>
+
+        <div class="faq-item">
+            <button class="faq-header" onclick="toggleFaq(7)">
+                <span class="faq-question">Do you offer refunds?</span>
+                <div class="faq-arrow" id="arrow-7"></div>
+            </button>
+            <div class="faq-content" id="content-7">
+                <div class="faq-answer">
+                    We offer refunds for key-related issues or if the product does not work on your device. Please read our Terms of Service for full refund policy details.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleFaq(index) {
+            const content = document.getElementById(`content-${index}`);
+            const arrow = document.getElementById(`arrow-${index}`);
+            
+            for (let i = 0; i <= 7; i++) {
+                if (i !== index) {
+                    const otherContent = document.getElementById(`content-${i}`);
+                    const otherArrow = document.getElementById(`arrow-${i}`);
+                    if (otherContent && otherArrow) {
+                        otherContent.classList.remove('open');
+                        otherArrow.classList.remove('open');
+                    }
+                }
+            }
+          
+            if (content && arrow) {
+                content.classList.toggle('open');
+                arrow.classList.toggle('open');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const titleElement = document.querySelector('.section-title h2');
+            if (titleElement) {
+                const text = titleElement.textContent.trim();
+                const words = text.split(' ');
+                
+                if (words.length > 0) {
+                    const firstWord = words[0];
+                    const restWords = words.slice(1).join(' ');
+                    
+                    titleElement.innerHTML = `<span class="first-word">${firstWord}</span><span class="rest-words">${restWords}</span>`;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

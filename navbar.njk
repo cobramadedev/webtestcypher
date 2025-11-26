@@ -1,0 +1,195 @@
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+    </style>
+</head>
+<body>
+    <div style="position: absolute; z-index: 0; top: -300px; left: 1px; width: 400px; height: 500px; pointer-events: none;">
+    <svg class="logo-background-glow" style="width: 400px; height: 500px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+      <defs>
+        <radialGradient id="logoGlow" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+          <stop offset="0%" stop-color="#9900ff" stop-opacity="0.15" />
+          <stop offset="50%" stop-color="#9900ff" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="#9900ff" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="logoGridMask" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+          <stop offset="0%" stop-color="white" stop-opacity="0.5" />
+          <stop offset="40%" stop-color="white" stop-opacity="0.25" />
+          <stop offset="70%" stop-color="white" stop-opacity="0.1" />
+          <stop offset="100%" stop-color="white" stop-opacity="0" />
+        </radialGradient>
+        <filter id="logoBlur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="30" />
+        </filter>
+        <pattern id="logoGrid" width="25" height="25" patternUnits="userSpaceOnUse">
+          <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(153, 0, 255, 0.2)" stroke-width="0.8"/>
+        </pattern>
+        <mask id="logoGlowMask">
+          <rect width="100%" height="100%" fill="url(#logoGridMask)" />
+        </mask>
+      </defs>
+      <ellipse cx="200" cy="250" rx="150" ry="200" fill="url(#logoGlow)" filter="url(#logoBlur)" />
+      <rect width="100%" height="100%" fill="url(#logoGrid)" mask="url(#logoGlowMask)" />
+    </svg>
+  </div>
+    <header id="theme-header">
+        <div class="theme-headerRow theme-header__primary">
+            <div class="ipsLayout_container">
+                <div class="headerRow_left">
+                    <a href="/" id="elLogo" accesskey="1">
+                        <img src="https://imagedelivery.net/HL_Fwm__tlvUGLZF2p74xw/28f1ec82-7509-4c20-9cc8-0624db51af00/public" alt="Scxtty Services">
+                    </a>
+                    
+                    <div class="cOnlineUsers">
+                            <span class="onlineIcon">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M5.7737 16.6665C6.77701 16.6665 7.59036 15.8532 7.59036 14.8499C7.59036 13.8466 6.77701 13.0332 5.7737 13.0332C4.77038 13.0332 3.95703 13.8466 3.95703 14.8499C3.95703 15.8532 4.77038 16.6665 5.7737 16.6665Z"></path>
+                                    <path d="M3.75 3.69922V5.97268C9.39749 5.97268 13.9765 10.5517 13.9765 16.1992H16.25C16.25 9.29851 10.6507 3.69922 3.75 3.69922Z"></path>
+                                    <path d="M3.95703 10.7743V8.41602C8.51536 8.41602 12.207 12.1077 12.207 16.666H9.8487C9.8487 13.416 7.20703 10.7743 3.95703 10.7743Z"></path>
+                                </svg>
+                            </span>
+                        </a>
+                    </div>
+                </div>
+
+                <ul id="elUserNav" class="ipsResponsive_showDesktop">
+                    <li id="elSignInLink">
+                  <li>
+                    <button
+                      type="button"
+                      @click="appCustomer.loginOrRedirect()"
+                      class="ipsButton"
+                    >
+                      Dashboard
+                    </button>
+                  </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="theme-headerRow theme-header__secondary">
+            <div class="ipsLayout_container">
+                <nav class="ipsNavBar_primary ipsNavBar_noSubBars ipsResponsive_showDesktop">
+                    <ul>
+                        <li class="ipsNavBar_active" data-active>
+                            <a href="/">
+                                <div class="_icon">
+                                    <i class="fa-solid fa-cart-shopping"></i>
+                                </div>
+                                <span class="itemTitle">Store</span>
+                            </a>
+                        </li>
+                        
+                        <li>
+                            <a href="/status/">
+                                <div class="_icon">
+                                    <i class="fa-solid fa-bars"></i>
+                                </div>
+                                <span class="itemTitle">Status</span>
+                            </a>
+                        </li>
+                        
+                        <li>
+                            <a href="/terms/">
+                                <div class="_icon">
+                                    <i class="fa-solid fa-file-text"></i>
+                                </div>
+                                <span class="itemTitle">Terms</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/feedback/">
+                                <div class="_icon">
+                                    <i class="fa-solid fa-star"></i>
+                                </div>
+                                <span class="itemTitle">Reviews</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/asked-questions/">
+                                <div class="_icon">
+                                    <i class="fa-solid fa-question"></i>
+                                </div>
+                                <span class="itemTitle">FAQ</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+
+                <div class="elLinks_custom">
+    <div class="cNavBar_custom">
+        <li class="item-discord">
+            <a href="https://discord.gg/visioncheats" target="_blank" rel="noopener noreferrer">
+                <i class="fa-brands fa-discord"></i> Discord
+            </a>
+        </li>
+        <li class="item-keys">
+            <a href="https://mega.nz/folder/yEsyhSIR" target="_blank" rel="noopener noreferrer">
+                <i class="fa-solid fa-download"></i> Loaders
+            </a>
+        </li>
+        <li class="item-keys">
+            <a href="https://lovepunani.gitbook.io/cypherx" target="_blank" rel="noopener noreferrer">
+                <i class="fa-solid fa-book"></i> Guides
+            </a>
+        </li>
+    </div>
+</div>
+            </div>
+        </div>
+    </header>
+
+    <nav id="elMobileNav">
+        <ul>
+            <li><a href="/"><i class="fa-solid fa-cart-shopping"></i></a></li>
+            <li><a href="/status/"><i class="fa-solid fa-bars"></i></a></li>
+            <li><a href="/terms/"><i class="fa-solid fa-file-text"></i></a></li>
+            <li><a href="/asked-questions/"><i class="fa-solid fa-question"></i></a></li>
+            <li><a href="/feedback/"><i class="fa-solid fa-star"></i></a></li>
+        </ul>
+    </nav>
+
+    <script>
+function setActiveNavigation() {
+    const currentPath = window.location.pathname;
+    const navItems = document.querySelectorAll('.ipsNavBar_primary > ul > li');
+    let hasActiveItem = false;
+    
+    navItems.forEach(li => {
+        li.classList.remove('ipsNavBar_active');
+        li.removeAttribute('data-active');
+    });
+    
+    navItems.forEach(li => {
+        const link = li.querySelector('a');
+        if (link) {
+            const href = link.getAttribute('href');
+            if (currentPath === href || 
+                (href === '/' && currentPath === '/') ||
+                (href !== '/' && currentPath.startsWith(href))) {
+                
+                li.classList.add('ipsNavBar_active');
+                li.setAttribute('data-active', '');
+                hasActiveItem = true;
+            }
+        }
+    });
+  
+    if (!hasActiveItem) {
+        const storeItem = document.querySelector('.ipsNavBar_primary > ul > li:first-child');
+        if (storeItem) {
+            storeItem.classList.add('ipsNavBar_active');
+            storeItem.setAttribute('data-active', '');
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', setActiveNavigation);
+
+document.querySelectorAll('.ipsNavBar_primary > ul > li > a').forEach(link => {
+    link.addEventListener('click', function(e) {
+        // NATURAL NAVIGATION
+    });
+});
+    </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/particles.js/2.0.0/particles.min.js"></script>
+    <style>
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+    <div class="theme-header__hero">
+        <div class="ipsLayout_container">
+            <div class="heroTitle">
+                <div class="heroTitle--1">Dominate the battlefield</div>
+                <div class="heroTitle--2">with <span style="color: #9900ff;">{{ name }} Cheats.</span></div>
+            </div>
+            <p class="heroDesc">Unlock the ultimate gaming advantage with our {{ name }} cheats. Take advantage of high-performance hacks, dedicated 24/7 support, and advanced security—designed to let you play without restrictions.</p>
+            <div class="heroButtons">
+                <a href="/" class="heroButton-primary"><i class="fa-duotone fa-solid fa-cart-shopping"></i> Marketplace <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="https://lovepunani.gitbook.io/cypherx" class="heroButton-secondary"><i class="fa-duotone fa-solid fa-book"></i> Installation Guides</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+<section class="container py-20 component " id="{{ componentId }}" data-component-id="{{ componentId }}">
+  {% if properties.title %}
+  <div class="section-title mb-4">
+    <h2>{{ properties.title | renderString }}</h2>
+  </div>
+  {% endif %}
+  {% if properties.subtitle %}
+  <div class="section-subtitle">
+    <p>{{ properties.subtitle | renderString }}</p>
+  </div>
+  {% endif %}
+  <div>
+    <div class="row products">
+      {% if properties.ids|length == 0 %}
+        {% for product in sortedItems %}
+          {% if product.type == 'group' or not product.group_id %}
+            {% render_snippet "product-card.njk", product=product %}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        {% for product in helpers.components.products.getItemsByIds(sortedItems, properties.ids) %}
+          {% render_snippet "product-card.njk", product=product %}
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% for product in sortedItems %}
+  {% if product.type == 'group' %}
+    <div class="modal fade" id="group-modal-{{ product.id }}" tabindex="-1" aria-labelledby="group-modal-{{ product.id }}-label" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="group-modal-{{ product.id }}-label">
+              {{ product.name }} Products
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="products row">
+              {% for product in product.products %}
+                {% render_snippet "product-card.njk", product=product %}
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endfor %}
+
+<style>
+  .section-title h2 .first-word {
+    -webkit-text-stroke: 2px #9900ff;
+    color: transparent;
+    margin-right: 0.3em;
+  }
+  
+  .section-title h2 .rest-words {
+    color: white;
+  }
+  .section-title h2 .first-word {
+  -webkit-text-stroke: 2px #9900ff;
+  color: transparent;
+  margin-right: 0.3em;
+}
+
+.section-title h2 .rest-words {
+  color: white;
+}
+
+@media (max-width: 768px) {
+  .section-title h2 .first-word {
+    -webkit-text-stroke: 1.5px #9900ff;
+    margin-right: 0.2em; 
+    font-size: 2.6rem;
+  }
+ .section-title h2 {
+    margin-right: 0.2em; 
+    font-size: 2.6rem;
+}
+
+@media (max-width: 480px) {
+  .section-title h2 .first-word {
+    -webkit-text-stroke: 1px #9900ff;
+    margin-right: 0.15em;
+  }
+}
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+    const titleElement = document.querySelector('.section-title h2');
+    if (titleElement) {
+      const text = titleElement.textContent.trim();
+      const words = text.split(' ');
+      
+      if (words.length > 0) {
+        const firstWord = words[0];
+        const restWords = words.slice(1).join(' ');
+        
+        titleElement.innerHTML = `<span class="first-word">${firstWord}</span><span class="rest-words">${restWords}</span>`;
+      }
+    }
+  });
+  </script>
